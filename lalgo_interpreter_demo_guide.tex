@@ -1,0 +1,196 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{microtype}
+\usepackage[margin=14mm,bottom=17mm,footskip=9mm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{longtable,array,ragged2e,enumitem,titlesec,fancyhdr,lastpage,amssymb}
+\usepackage[colorlinks=true,linkcolor=navy,urlcolor=navy]{hyperref}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{slate}{HTML}{5A6778}
+\definecolor{calloutbg}{HTML}{F4F7FA}
+\definecolor{cmdbg}{HTML}{F0F6FC}
+\definecolor{cmdborder}{HTML}{2B6CB0}
+\definecolor{cmdtext}{HTML}{0F2942}
+\definecolor{errbg}{HTML}{FDF2F2}
+\definecolor{errborder}{HTML}{C53030}
+\definecolor{errtext}{HTML}{7F1D1D}
+\definecolor{readygreen}{HTML}{17623D}
+\definecolor{gridgray}{HTML}{CBD5E1}
+
+\hypersetup{
+  pdftitle={LAlgo -- Interpreter Checking Guide (Mac \& Windows)},
+  pdfauthor={PUP COSC 303 -- Group 4}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\emergencystretch=3em
+
+\titleformat{\section}{\large\bfseries\color{navy}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+
+\setlist[itemize]{leftmargin=1.25em,itemsep=1.5pt,topsep=1.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.45em,itemsep=1.5pt,topsep=1.5pt,parsep=0pt}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\ready}{\textcolor{readygreen}{\bfseries Ready}}
+
+\newcommand{\cmdbox}[1]{%
+  \par\vspace{1.5pt}%
+  \noindent\begin{tabular}{@{}!{\color{cmdborder}\vrule width 2.4pt}>{\columncolor{cmdbg}}p{\dimexpr\linewidth-2.4pt-10pt\relax}@{}}
+    \vspace{-5pt}\ttfamily\footnotesize\color{cmdtext}#1\vspace{1.5pt}
+  \end{tabular}%
+  \par\vspace{2pt}%
+}
+
+\newcommand{\errcmdbox}[1]{%
+  \par\vspace{1.5pt}%
+  \noindent\begin{tabular}{@{}!{\color{errborder}\vrule width 2.4pt}>{\columncolor{errbg}}p{\dimexpr\linewidth-2.4pt-10pt\relax}@{}}
+    \vspace{-5pt}\ttfamily\footnotesize\color{errtext}#1\vspace{1.5pt}
+  \end{tabular}%
+  \par\vspace{2pt}%
+}
+
+\newcommand{\noticebox}[2]{%
+  \par\vspace{2pt}%
+  \noindent\begin{tabular}{@{}!{\color{navy}\vrule width 2.6pt}>{\columncolor{calloutbg}}p{\dimexpr\linewidth-2.6pt-10pt\relax}@{}}
+    \vspace{-4pt}{\small\bfseries\color{navy}#1}\par\vspace{2pt}{\footnotesize #2}\vspace{2pt}
+  \end{tabular}%
+  \par\vspace{4pt}%
+}
+
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{slate}LAlgo Interpreter Checking Guide (Mac \& Windows) --- Group 4 (PUP COSC 303)}
+\fancyfoot[R]{\footnotesize\color{slate}Page \thepage\ of \pageref{LastPage}}
+
+\begin{document}
+
+% ============================================================================
+% HEADER
+% ============================================================================
+{\footnotesize\bfseries\color{navy}INTERPRETER \& RUNTIME EXECUTION \quad|\quad GROUP 4 (PUP COSC 303)\par}
+\vspace{2pt}
+{\LARGE\bfseries LAlgo --- Interpreter Checking Guide (Mac \& Windows)\par}
+\vspace{2pt}
+{\small\color{slate}Tree-walking C99 interpreter built into \code{lalgo\_semantic.c}: live execution, runtime type safety, and Symbol Table value updates\par}
+\vspace{4pt}
+{\color{navy}\hrule height 1.2pt}
+\vspace{4pt}
+
+\noticebox{How the LAlgo Interpreter Works (3-Pass Architecture)}{%
+The interpreter lives inside \code{semantic\_analyzer/lalgo\_semantic.c} (Pass 3: \code{exec\_stmtlist()} \& \code{eval\_expr()}). \textbf{Pass 1} builds an AST from \code{Symbol Table.txt}. \textbf{Pass 2} runs strongly-typed semantic analysis (\code{S01--S45}). \textbf{Pass 3} automatically executes the AST \emph{only when 0 syntax and 0 semantic errors exist}, printing program output, logging every variable mutation (\code{-v}), and saving \code{Semantic Symbol Table.txt}.}
+
+% ============================================================================
+% SECTION 1: BUILD & RUN COMMANDS
+% ============================================================================
+\section{1. Quick Build \& Run Commands (Mac vs.\ Windows PowerShell)}
+
+\textbf{A. Build Once Before Demoing}
+\cmdbox{\# Mac / Linux:\\make lexer semantic\\~\\\# Windows PowerShell:\\mkdir build -Force\\gcc -std=c99 -Wall -Wextra -o build\textbackslash lalgo.exe lexical\_analyzer\textbackslash lalgo\_unified.c\\gcc -std=c99 -Wall -Wextra -o build\textbackslash lalgo\_semantic.exe semantic\_analyzer\textbackslash lalgo\_semantic.c -lm}
+
+\textbf{B. Demo 1 --- Full Program Execution (Binary Search + Decimal Division + Nested WHILE + SWITCH)}
+\cmdbox{\# Mac:\\./build/lalgo semantic\_analyzer/test\_semantic\_valid.lal \&\& ./build/lalgo\_semantic "Symbol Table.txt" -v\\\# Windows PowerShell:\\.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_valid.lal; .\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt" -v}
+$\rightarrow$ Output: \code{Found target at index 3}, \code{Real quotient (7 / 2) = 3.5}, \code{Nested loop ticks = 6}, \code{2}, live \code{[symtab line L]} trace, and \code{Semantic Symbol Table.txt}.
+
+\textbf{C. Demo 2 --- Interactive \code{INPUT} (Valid Execution + Runtime Data Type Mismatch)}
+\cmdbox{\# Mac:\\./build/lalgo semantic\_analyzer/test\_semantic\_input.lal \&\& ./build/lalgo\_semantic "Symbol Table.txt" -v\\\# Windows PowerShell:\\.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_input.lal; .\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt" -v}
+\begin{itemize}
+  \item \textbf{Valid:} Type \code{25} $\rightarrow$ \code{Next year you will be 26} (updates \code{age = 25}, \code{nextAge = 26} in Symbol Table).
+  \item \textbf{Runtime error:} Re-run and type \code{3.14} $\rightarrow$ \code{Runtime error: Data Type Mismatch} (strongly typed \code{INTEGER}).
+\end{itemize}
+
+\textbf{D. Demo 3 --- Semantic Gate Blocks Execution on Errors (Red Box)}
+\errcmdbox{\# Mac:\\./build/lalgo semantic\_analyzer/test\_semantic\_errors.lal; ./build/lalgo\_semantic "Symbol Table.txt"\\\# Windows PowerShell:\\.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal; .\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt"}
+$\rightarrow$ Reports all 24 semantic errors \& 5 warnings and safely prints \code{Execution skipped due to semantic error(s).}
+
+\section{2. Quick 30-Second Explanation Script (For Ma'am)}
+
+\noticebox{How to Present the Interpreter Smoothly}{%
+\textbf{1. Pipeline:} ``Ma'am, yung interpreter po namin ay tree-walking interpreter na nasa Pass 3 ng \code{lalgo\_semantic.c}. Kapag 0 syntax errors at 0 semantic errors na po, automatic niya na pong ine-execute yung AST.''\par\vspace{1.5pt}
+\textbf{2. Run \code{test\_semantic\_valid.lal} with \code{-v}:} ``Dito po nag-run yung Binary Search (nahanap yung \code{8} sa index \code{3}), strict \code{DECIMAL} division (\code{7 / 2 = 3.5}), nested \code{WHILE} (\code{6} ticks), at \code{SWITCH}, habang naka-log bawat Symbol Table update sa \code{Semantic Symbol Table.txt}.''\par\vspace{1.5pt}
+\textbf{3. Run \code{test\_semantic\_input.lal}:} ``Pati po sa runtime \code{INPUT}, strongly typed pa rin --- pag \code{25}, gagana at mag-a-update sa Symbol Table; pag \code{3.14}, huli agad na \code{Runtime error: Data Type Mismatch}.''}
+
+\newpage
+
+% ============================================================================
+% SECTION 3: COMPLETE INTERPRETER FEATURE CHECKLIST
+% ============================================================================
+\section{3. Complete Interpreter Feature \& Demonstration Checklist}
+
+\arrayrulecolor{gridgray}
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|L{33mm}|L{13mm}|L{122mm}|}
+\hline
+\rowcolor{navy}
+\textbf{\color{white}Interpreter Feature} & \textbf{\color{white}Status} & \textbf{\color{white}Code Location, Live Demo \& Expected Output} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{navy}
+\textbf{\color{white}Interpreter Feature} & \textbf{\color{white}Status} & \textbf{\color{white}Code Location, Live Demo \& Expected Output} \\
+\hline
+\endhead
+\hline
+\endfoot
+
+\textbf{1. Typed Declarations \& Initialization} & \ready &
+\textbf{Code:} \code{ST\_DECL\_INIT} in \code{exec\_stmt()} (line 1749) evaluates the initializer via \code{eval\_expr()} and stores typed \code{Value} (\code{INTEGER}, \code{DECIMAL}, \code{CHARACTER}, \code{BOOLEAN}, \code{STRING}, \code{ARRAY}) in \code{SYMS}.\newline
+\textbf{Evidence (\code{test\_semantic\_valid.lal}):} Initializes \code{numbers = [2, 4, 6, 8, 10]}, \code{target = 8}, \code{low = 0}, \code{high = 4}, \code{found = FALSE}. \\ \hline
+
+\textbf{2. All 3 \code{OUTPUT} Forms} & \ready &
+\textbf{Code:} \code{ST\_OUTPUT} in \code{exec\_stmt()} (line 1780) handles text-only, value-only (with optional \code{THE}), and mixed string + reference.\newline
+\textbf{Evidence (\code{test\_semantic\_valid.lal}):}
+\begin{itemize}
+  \item Mixed (\code{R08}): \code{OUTPUT "Found target at index ", mid;} $\rightarrow$ \code{Found target at index 3}
+  \item Value + \code{THE} (\code{R07}): \code{OUTPUT THE mode;} $\rightarrow$ \code{2}
+  \item Text (\code{R06}): \code{OUTPUT "Target not found";} (executed when \code{NOT found})
+\end{itemize} \\ \hline
+
+\textbf{3. Interactive \code{INPUT} + Strict Runtime Type Check} & \ready &
+\textbf{Code:} \code{ST\_INPUT} (line 1758) calls \code{parse\_runtime\_input()} (line 1692), which strictly checks that \code{INTEGER} has no decimal point, \code{DECIMAL} contains a dot, \code{CHARACTER} has length 1, and \code{BOOLEAN} is \code{TRUE}/\code{FALSE}.\newline
+\textbf{Evidence (\code{test\_semantic\_input.lal}):} Input \code{25} $\rightarrow$ \code{Next year you will be 26}; Input \code{3.14} $\rightarrow$ \code{Runtime error: Data Type Mismatch}. \\ \hline
+
+\textbf{4. Expressions \& 10-Tier Precedence} & \ready &
+\textbf{Code:} \code{eval\_expr()} (line 1521) evaluates unary \code{-}/\code{NOT}, right-associative \code{\textasciicircum}, \code{* / \% DIV}, \code{+ -}, relational \code{< <= > >=}, equality \code{== !=}, and short-circuit \code{AND} / \code{OR}.\newline
+\textbf{Evidence (\code{test\_semantic\_valid.lal}):}
+\begin{itemize}
+  \item Integer division: \code{(low + high) DIV 2} $\rightarrow$ \code{2}, then \code{3}
+  \item Real division: \code{DECIMAL ratio = 7 / 2;} $\rightarrow$ \code{3.5}
+  \item Short-circuit guard: \code{WHILE (low <= high AND NOT found)} stops immediately once \code{found = TRUE}.
+\end{itemize} \\ \hline
+
+\textbf{5. Assignments (Scalar \& Array Elements)} & \ready &
+\textbf{Code:} \code{ST\_ASSIGN} in \code{exec\_stmt()} (line 1796) updates both scalar variables (\code{low = mid + 1;}) and indexed array elements (\code{nums[1] = 99;}), recording every update in the Symbol Table.\newline
+\textbf{Evidence:} \code{low: 0 -> 3}, \code{mid: 2 -> 3}, \code{found: FALSE -> TRUE}; array updates verified in \code{tests/test\_semantic.py}. \\ \hline
+
+\textbf{6. Conditionals (\code{IF} Chains \& \code{SWITCH})} & \ready &
+\textbf{Code:} \code{ST\_IF} (line 1819) evaluates \code{IF} / \code{ELSE IF} branches in order with fallback to \code{ELSE}; \code{ST\_SWITCH} (line 1850) matches the first equal \code{CASE} label and exits at \code{BREAK;}, or runs \code{DEFAULT}.\newline
+\textbf{Evidence (\code{test\_semantic\_valid.lal}):} Binary search branches through \code{ELSE IF} then \code{IF}; \code{SWITCH (mode)} with \code{mode = 2} executes \code{CASE 2:} and prints \code{2}. \\ \hline
+
+\textbf{7. Loops (Plain \& Nested \code{WHILE})} & \ready &
+\textbf{Code:} \code{ST\_WHILE} (line 1835) loops while the \code{BOOLEAN} condition is \code{TRUE}, protected by \code{MAX\_LOOP\_ITERS = 100000} so an accidental infinite loop never freezes the demo.\newline
+\textbf{Evidence (\code{test\_semantic\_valid.lal}):} Outer loop ($2\times$) $\times$ inner loop ($3\times$) prints \code{Nested loop ticks = 6}. \\ \hline
+
+\textbf{8. Runtime Safety \& Error Messages} & \ready &
+\textbf{Code:} \code{runtime\_err()} (line 387) cleanly halts execution without crashing on:
+\begin{itemize}
+  \item \textbf{Runtime Division / Modulo by Zero} (\code{eval\_expr()}, lines 1626 \& 1640)
+  \item \textbf{Array Index Out of Bounds} (\code{eval\_expr()}, line 1554; \code{exec\_stmt()}, line 1806)
+  \item \textbf{Runtime \code{INPUT} Data Type Mismatch} (\code{exec\_stmt()}, line 1770)
+  \item \textbf{Infinite Loop Guard} (\code{exec\_stmt()}, line 1842)
+\end{itemize} \\ \hline
+
+\textbf{9. Live Symbol Table Value Changes} & \ready &
+\textbf{Code:} \code{sym\_record\_update()} (line 1673) logs \code{[symtab line L] var: old -> new} in \code{-v} mode; \code{print\_and\_write\_semantic\_symtab()} (line 1884) prints the final table and writes \code{Semantic Symbol Table.txt}.\newline
+\textbf{Evidence:} Shows \code{Initial Value}, \code{Final Value}, and exact \code{Updates} count for every variable (\code{low: 0 -> 3 (2)}, \code{found: FALSE -> TRUE (2)}, \code{totalTicks: 0 -> 6 (7)}). \\
+\end{longtable}
+
+\end{document}
