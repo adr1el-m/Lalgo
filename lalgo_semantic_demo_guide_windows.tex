@@ -1,0 +1,402 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{microtype}
+\usepackage[margin=14mm,bottom=17mm,footskip=9mm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{longtable,array,ragged2e,enumitem,titlesec,fancyhdr,lastpage,amssymb}
+\usepackage[colorlinks=true,linkcolor=navy,urlcolor=navy]{hyperref}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{slate}{HTML}{5A6778}
+\definecolor{calloutbg}{HTML}{F4F7FA}
+\definecolor{calloutborder}{HTML}{CBD5E1}
+\definecolor{cmdbg}{HTML}{F0F6FC}
+\definecolor{cmdborder}{HTML}{2B6CB0}
+\definecolor{cmdtext}{HTML}{0F2942}
+\definecolor{errbg}{HTML}{FDF2F2}
+\definecolor{errborder}{HTML}{C53030}
+\definecolor{errtext}{HTML}{7F1D1D}
+\definecolor{readygreen}{HTML}{17623D}
+\definecolor{gridgray}{HTML}{CBD5E1}
+\definecolor{codebg}{HTML}{F1F5F9}
+
+\hypersetup{
+  pdftitle={LAlgo -- VS Code Checking Guide (Semantic Analyzer -- Windows Edition)},
+  pdfauthor={PUP COSC 303 -- Group 4}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\emergencystretch=3em
+
+\titleformat{\section}{\large\bfseries\color{navy}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{7pt}{3.5pt}
+
+\setlist[itemize]{leftmargin=1.25em,itemsep=1.5pt,topsep=1.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.45em,itemsep=1.5pt,topsep=1.5pt,parsep=0pt}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\ready}{\textcolor{readygreen}{\bfseries Ready}}
+
+% Left-accent blue command box (valid / setup / interactive)
+\newcommand{\cmdbox}[1]{%
+  \par\vspace{1pt}%
+  \noindent\begin{tabular}{@{}!{\color{cmdborder}\vrule width 2.4pt}>{\columncolor{cmdbg}}p{\dimexpr\linewidth-2.4pt-10pt\relax}@{}}
+    \vspace{-5pt}\ttfamily\footnotesize\color{cmdtext}#1\vspace{1.5pt}
+  \end{tabular}%
+  \par\vspace{2pt}%
+}
+
+% Left-accent red command box (error / warning testing)
+\newcommand{\errcmdbox}[1]{%
+  \par\vspace{1pt}%
+  \noindent\begin{tabular}{@{}!{\color{errborder}\vrule width 2.4pt}>{\columncolor{errbg}}p{\dimexpr\linewidth-2.4pt-10pt\relax}@{}}
+    \vspace{-5pt}\ttfamily\footnotesize\color{errtext}#1\vspace{1.5pt}
+  \end{tabular}%
+  \par\vspace{2pt}%
+}
+
+% Callout notice box
+\newcommand{\noticebox}[2]{%
+  \par\vspace{3pt}%
+  \noindent\begin{tabular}{@{}!{\color{navy}\vrule width 2.6pt}>{\columncolor{calloutbg}}p{\dimexpr\linewidth-2.6pt-10pt\relax}@{}}
+    \vspace{-4pt}{\small\bfseries\color{navy}#1}\par\vspace{2pt}{\footnotesize #2}\vspace{2pt}
+  \end{tabular}%
+  \par\vspace{5pt}%
+}
+
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{slate}LAlgo Semantic Checking Guide (Windows Edition) --- Group 4 (PUP COSC 303)}
+\fancyfoot[R]{\footnotesize\color{slate}Page \thepage\ of \pageref{LastPage}}
+
+\begin{document}
+
+% ============================================================================
+% HEADER
+% ============================================================================
+{\footnotesize\bfseries\color{navy}SEMANTIC ANALYZER 1 \& INTERPRETER \quad|\quad GROUP 4 (PUP COSC 303)\par}
+\vspace{2pt}
+{\LARGE\bfseries LAlgo --- VS Code Checking Guide (Windows Edition)\par}
+\vspace{2pt}
+{\small\color{slate}Windows PowerShell \& MSYS2 UCRT64 commands, build steps, 11-criterion semantic rubric checklist, and 1-to-1 semantic rules table\par}
+\vspace{4pt}
+{\color{navy}\hrule height 1.2pt}
+\vspace{4pt}
+
+\noticebox{Windows Differences From the Mac Guide (Read Before Demoing)}{%
+PowerShell 5.1 does not include \code{make} or \code{\&\&} by default. This edition uses native Windows PowerShell commands: direct \code{gcc} compilation into \code{build\textbackslash *.exe}, backslashes for paths, and \code{;} (or separate lines) instead of \code{\&\&}. Keep the hyphen on \code{-v}. \textbf{Blue boxes} = valid / interactive demos; \textbf{Red boxes} = semantic error \& warning demos.}
+
+% ============================================================================
+% SECTION 1: SETUP
+% ============================================================================
+\section{1. Setup Before Ma'am Arrives (Windows PowerShell)}
+
+\begin{enumerate}
+  \item Open your LAlgo project folder in VS Code (\textbf{File $\rightarrow$ Open Folder $\rightarrow$} your \code{Lalgo} folder, e.g.\newline \code{C:\textbackslash Users\textbackslash Harvey\textbackslash Downloads\textbackslash Recent\_Lalgo\textbackslash Lalgo}).
+  \item Open these 4 files side-by-side in your editor tabs:
+    \begin{itemize}
+      \item \code{semantic\_analyzer\textbackslash lalgo\_semantic.c} (strongly-typed semantic analyzer \& interpreter)
+      \item \code{semantic\_analyzer\textbackslash test\_semantic\_valid.lal} (valid runnable program + Symbol Table updates)
+      \item \code{semantic\_analyzer\textbackslash test\_semantic\_errors.lal} (all rubric semantic errors, warnings \& recovery)
+      \item \code{semantic\_analyzer\textbackslash test\_semantic\_input.lal} (live interactive \code{INPUT} + runtime type check)
+    \end{itemize}
+  \item Open the Integrated Terminal (\textbf{Ctrl + \textasciigrave} or top menu: \textbf{Terminal $\rightarrow$ New Terminal}).
+  \item Ensure you are in the project folder:
+    \cmdbox{cd "C:\textbackslash Users\textbackslash Harvey\textbackslash Downloads\textbackslash Recent\_Lalgo\textbackslash Lalgo"}
+  \item Build the lexer and semantic analyzer directly with \code{gcc} (no \code{make} needed in PowerShell):
+    \cmdbox{mkdir build -Force\\gcc -std=c99 -Wall -Wextra -o build\textbackslash lalgo.exe lexical\_analyzer\textbackslash lalgo\_unified.c\\gcc -std=c99 -Wall -Wextra -o build\textbackslash lalgo\_semantic.exe semantic\_analyzer\textbackslash lalgo\_semantic.c -lm}
+    \textit{\footnotesize Alternative (if using MSYS2 UCRT64 terminal): \code{cd /c/Users/Harvey/Downloads/Recent\_Lalgo/Lalgo} then run \code{make lexer semantic}.}
+  \item \textbf{Pipeline:} \code{build\textbackslash lalgo.exe} scans any \code{.lal} file into \code{Symbol Table.txt}; \code{build\textbackslash lalgo\_semantic.exe} reads \code{Symbol Table.txt}, checks all semantic rules (\code{S01--S45}), executes valid programs, and writes \code{Semantic Symbol Table.txt}.
+\end{enumerate}
+
+% ============================================================================
+% SECTION 2: EXACT COMMANDS
+% ============================================================================
+\section{2. Exact Commands to Run in Windows PowerShell}
+
+\textbf{Important:} Type paths without spaces around backslashes (\code{.\textbackslash build\textbackslash lalgo.exe}). Always re-run the lexer before the semantic analyzer whenever you change a \code{.lal} file.
+
+\textbf{A. Step 1: Valid Program + Semantic Rules (\code{-v}) + Interpreter + Symbol Table Value Changes}
+\cmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_valid.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt" -v}
+$\rightarrow$ Prints every semantic rule checked (\code{S06--S42}), runs Binary Search, strict \code{DECIMAL} division (\code{7 / 2 = 3.5}), nested \code{WHILE}, and \code{SWITCH}, prints live \code{[symtab line L] var: old -> new} updates, and saves \code{Semantic Symbol Table.txt}.
+
+\textbf{B. Step 2: Interactive \code{INPUT} Demo (Valid + Runtime Data Type Mismatch)}
+\cmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_input.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt" -v}
+$\rightarrow$ Type \code{25} to show valid input \& Symbol Table update (\code{age: 25}, \code{nextAge: 26}). Re-run and type \code{3.14} to show \code{Runtime error: Data Type Mismatch} (strongly typed \code{INTEGER}).
+
+\textbf{C. Step 3: All Semantic Errors, Warnings \& Full Error Recovery (Red Box)}
+\errcmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt"}
+$\rightarrow$ Demonstrates all 11 rubric checks (strongly typed mismatch, undeclared variables, double declaration, unused variable warning, and 5 additional semantic error categories) with full recovery.
+
+\textbf{D. Live Edit Test (if Ma'am asks you to test any custom code)}
+\cmdbox{.\textbackslash build\textbackslash lalgo.exe <file.lal>; .\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt" -v}
+{\footnotesize$\rightarrow$ Uses PowerShell's \code{;} to run the lexer first and immediately pass \code{Symbol Table.txt} to the semantic analyzer.}
+
+\newpage
+
+% ============================================================================
+% SECTION 3: COMPLETE RUBRIC CHECKLIST (CRITERIA 1-11)
+% ============================================================================
+\section{3. Complete Semantic Analyzer Rubric Checklist (Criteria 1--11)}
+
+\arrayrulecolor{gridgray}
+\renewcommand{\arraystretch}{1.22}
+\begin{longtable}{|L{32mm}|L{13mm}|L{123mm}|}
+\hline
+\rowcolor{navy}
+\textbf{\color{white}Rubric Criterion} & \textbf{\color{white}Status} & \textbf{\color{white}Windows Commands, Code Locations \& Terminal Evidence} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{navy}
+\textbf{\color{white}Rubric Criterion} & \textbf{\color{white}Status} & \textbf{\color{white}Windows Commands, Code Locations \& Terminal Evidence} \\
+\hline
+\endhead
+\hline
+\endfoot
+
+% --- 1 ---
+\textbf{1. Implementation of Semantic Rules}\newline (1 semantic rule per syntactic rule) & \ready &
+\textbf{Valid Program (Blue Box):}
+\cmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_valid.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt" -v}
+\textbf{Proof Rules Actually Enforce Errors (Red Box):}
+\errcmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt" -v}
+\textbf{Mechanism \& Code:}
+\begin{itemize}
+  \item Every EBNF rule \code{R01--R45} has a 1-to-1 semantic rule \code{S01--S45} implemented in \code{analyze\_stmt()} (line 1313) and \code{analyze\_expr()} (line 1106) of \code{lalgo\_semantic.c}.
+  \item Complete 1-to-1 reference table is in \textbf{Section 4} of this PDF (and \code{docs\textbackslash SEMANTIC\_RULES.md}).
+\end{itemize}
+\textbf{How to Show It Actually Works (Terminal Evidence):}
+\begin{itemize}
+  \item \textbf{Valid run:} \code{-v} prints every rule fired per line (\code{[line 5 ] S16 DeclareInit}, \code{[line 12] S26 PlainWhile}, \code{[line 14] S22 IfChain}, \code{[line 36] S27 NestedWhile}, \code{[line 48] S42 SwitchStmt}), ends with \code{0 error(s), 0 warning(s)}, and runs the interpreter.
+  \item \textbf{Error run:} \code{-v} shows the exact rule firing right before rejecting the violation --- e.g., \code{[line 9 ] S11 AssignConstant} immediately emits \code{Data Type Mismatch} for \code{x = 2.5;} and \code{[line 16] S14 DeclareOne} immediately emits \code{Multiple Declaration} for \code{DECIMAL dup;}, then blocks execution.
+\end{itemize} \\ \hline
+
+% --- 2 ---
+\textbf{2. Input Statement}\newline
+\textbullet~Data Type Mismatch\newline
+\textbullet~Variable Not Declared & \ready &
+\textbf{Compile-Time Errors (Red Box):}
+\errcmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt"}
+\textbf{Code:} \code{ST\_INPUT} in \code{analyze\_stmt()} (line 1364) and \code{parse\_runtime\_input()} (line 1692).
+\begin{itemize}
+  \item \textbf{Variable Not Declared:} Editor line 20 (\code{INPUT ghost;}).\newline
+  Terminal: \code{Semantic error on line 20, column 7: Variable Not Declared -- INPUT target 'ghost' is not declared}
+  \item \textbf{Data Type Mismatch (Compile-Time):} Line 70 (\code{INPUT nums;} where \code{nums} is \code{ARRAY}).\newline
+  Terminal: \code{Semantic error on line 70, column 7: Data Type Mismatch -- cannot INPUT directly into ARRAY variable 'nums'}
+  \item \textbf{Data Type Mismatch (Live Runtime):} Run \code{test\_semantic\_input.lal} and type \code{3.14} for \code{INTEGER age}:\newline
+  Terminal: \code{Runtime error on line 7, column 1: Data Type Mismatch -- INPUT for INTEGER variable 'age' received incompatible value '3.14'}
+\end{itemize} \\ \hline
+
+% --- 3 ---
+\textbf{3. Output Statement}\newline
+\textbullet~Data Type Mismatch\newline
+\textbullet~Variable Not Declared & \ready &
+\textbf{Commands to Run (Red Box):}
+\errcmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt"}
+\textbf{Code:} \code{ST\_OUTPUT} in \code{analyze\_stmt()} (line 1381) calls \code{analyze\_expr()} on the output reference.
+\begin{itemize}
+  \item \textbf{Variable Not Declared:} Editor line 21 (\code{OUTPUT missing;}).\newline
+  Terminal: \code{Semantic error on line 21, column 8: Variable Not Declared -- 'missing' is used before declaration}
+  \item \textbf{Data Type Mismatch:} Editor line 71 (\code{OUTPUT nums[1.5];} --- \code{DECIMAL} index on array).\newline
+  Terminal: \code{Semantic error on line 71, column 13: Data Type Mismatch -- array index for 'nums' must be INTEGER, got DECIMAL}
+\end{itemize} \\ \hline
+
+% --- 4 ---
+\textbf{4. Assignment Statement}\newline
+\textbullet~Data Type Mismatch\newline
+\textbullet~Variable Not Declared & \ready &
+\textbf{Commands to Run (Red Box):}
+\errcmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt"}
+\textbf{Code:} \code{ST\_ASSIGN} in \code{analyze\_stmt()} (line 1392) enforces strict equality \code{lhs\_t == rhs\_t}.
+\begin{itemize}
+  \item \textbf{Data Type Mismatch (Prof's exact example --- \code{INTEGER} $\leftarrow$ \code{DECIMAL}):}\newline
+  Editor lines 8--10: \code{INTEGER x = 5; x = 2.5; SET x = "hello";}\newline
+  Terminal:\newline
+  \code{Semantic error on line 9, column 1: Data Type Mismatch -- cannot assign DECIMAL expression to INTEGER target 'x' (strongly typed)}\newline
+  \code{Semantic error on line 10, column 1: Data Type Mismatch -- cannot assign STRING expression to INTEGER target 'x' (strongly typed)}
+  \item \textbf{Variable Not Declared:} Editor line 22 (\code{unknown = 10;}).\newline
+  Terminal: \code{Semantic error on line 22, column 1: Variable Not Declared -- 'unknown' is used before declaration}
+\end{itemize} \\ \hline
+
+% --- 5 ---
+\textbf{5. Condition Statement}\newline
+\textbullet~Data Type Mismatch\newline
+\textbullet~Variable Not Declared & \ready &
+\textbf{Commands to Run (Red Box):}
+\errcmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt"}
+\textbf{Code:} \code{ST\_IF} (line 1419) requires \code{BOOLEAN} conditions; \code{ST\_SWITCH} (line 1448) checks selector and \code{CASE} label types.
+\begin{itemize}
+  \item \textbf{Variable Not Declared:} Editor line 23 (\code{IF (undeclaredFlag) \{ ... \}}).\newline
+  Terminal: \code{Semantic error on line 23, column 5: Variable Not Declared -- 'undeclaredFlag' is used before declaration}
+  \item \textbf{Data Type Mismatch (IF):} Editor line 39 (\code{IF (x) \{ ... \}} where \code{x} is \code{INTEGER}).\newline
+  Terminal: \code{Semantic error on line 39, column 5: Data Type Mismatch -- IF condition must be BOOLEAN, got INTEGER}
+  \item \textbf{Data Type Mismatch (SWITCH):} Editor line 60 (\code{CASE "wrong":} inside \code{SWITCH (x)}).\newline
+  Terminal: \code{Semantic error on line 60, column 5: Data Type Mismatch -- CASE label type STRING does not match SWITCH selector type INTEGER}
+\end{itemize} \\ \hline
+
+% --- 6 ---
+\textbf{6. Iterative Statement}\newline
+\textbullet~Data Type Mismatch\newline
+\textbullet~Variable Not Declared & \ready &
+\textbf{Commands to Run (Red Box):}
+\errcmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt"}
+\textbf{Code:} \code{ST\_WHILE} in \code{analyze\_stmt()} (line 1437) requires \code{WHILE} condition to evaluate to \code{BOOLEAN}.
+\begin{itemize}
+  \item \textbf{Variable Not Declared:} Editor line 26 (\code{WHILE (noVar < 5) \{ ... \}}).\newline
+  Terminal: \code{Semantic error on line 26, column 8: Variable Not Declared -- 'noVar' is used before declaration}
+  \item \textbf{Data Type Mismatch:} Editor line 42 (\code{WHILE (10) \{ ... \}}).\newline
+  Terminal: \code{Semantic error on line 42, column 8: Data Type Mismatch -- WHILE condition must be BOOLEAN, got INTEGER}
+\end{itemize} \\ \hline
+
+% --- 7 ---
+\textbf{7. Declaration Statement}\newline
+\textbullet~Data Type Mismatch\newline
+\textbullet~Variable Not Declared\newline
+\textbullet~Double Declaration\newline
+\textbullet~Warning: Declared but not used & \ready &
+\textbf{Commands to Run (Red Box):}
+\errcmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt"}
+\textbf{Code:} \code{ST\_DECL\_ONE/LIST/INIT} (lines 1318--1362) and \code{check\_unused\_variables()} (line 1490).
+\begin{itemize}
+  \item \textbf{Data Type Mismatch:} Line 6 (\code{INTEGER count = 3.14;}) \& line 11 (\code{DECIMAL avg = 10;}).\newline
+  Terminal: \code{Semantic error on line 6, column 1: Data Type Mismatch -- cannot initialize INTEGER variable 'count' with DECIMAL value (strongly typed)}
+  \item \textbf{Variable Not Declared:} Line 7 (\code{INTEGER badInit = notDeclared + 1;}).\newline
+  Terminal: \code{Semantic error on line 7, column 19: Variable Not Declared -- 'notDeclared' is used before declaration}
+  \item \textbf{Double / Multiple Declaration (Prof's exact example):} Lines 15--16 (\code{INTEGER dup = 1; DECIMAL dup;}).\newline
+  Terminal: \code{Semantic error on line 16, column 9: Multiple Declaration -- 'dup' already declared as INTEGER on line 15 (cannot redeclare as DECIMAL)}
+  \item \textbf{Warning: Variable Declared But Not Used (Prof's exact example):} Line 31 (\code{INTEGER unusedVar = 99;}).\newline
+  Terminal: \code{Semantic warning on line 31, column 9: Variable 'unusedVar' (INTEGER) declared but not used}
+\end{itemize} \\ \hline
+
+% --- 8 ---
+\textbf{8. Additional Semantic Error(s)}\newline (Optional / Research) & \ready &
+\textbf{Commands to Run (Red Box):}
+\errcmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt"}
+\textbf{5 Additional Semantic Error Categories Implemented:}
+\begin{itemize}
+  \item \textbf{Uninitialized Variable:} Line 35--36 (\code{INTEGER uninit; OUTPUT uninit;}) $\rightarrow$ \code{Uninitialized Variable -- variable 'uninit' is read before being initialized}.
+  \item \textbf{Division / Modulo by Zero:} Lines 47--48 (\code{10 DIV 0}, \code{5.0 / 0.0}) $\rightarrow$ \code{Division by Zero -- constant zero divisor}. (Also checked at runtime!)
+  \item \textbf{Duplicate \code{CASE} Label:} Lines 54 \& 57 (two \code{CASE 1:} arms) $\rightarrow$ \code{Duplicate CASE Label -- duplicate CASE label (already defined on line 54)}.
+  \item \textbf{Invalid Array Indexing:} Line 72 (\code{x[0]} where \code{x} is \code{INTEGER}) $\rightarrow$ \code{Invalid Array Indexing -- 'x' is of type INTEGER and cannot be indexed as an ARRAY}.
+  \item \textbf{Runtime Array Index Out of Bounds:} Checked in \code{eval\_expr()} (line 1554) and \code{exec\_stmt()} (line 1806); verified in \code{tests\textbackslash test\_semantic.py}.
+\end{itemize} \\ \hline
+
+% --- 9 ---
+\textbf{9. Error Recovery} & \ready &
+\textbf{Commands to Run (Red Box):}
+\errcmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_errors.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt"}
+\textbf{Mechanism \& Code:}
+\begin{itemize}
+  \item \code{analyze\_expr()} returns a \code{TY\_ERR} sentinel on failure so one bad subexpression does not trigger cascading false-positive errors.
+  \item \code{analyze\_stmtlist()} (line 1483) never aborts on an error; it inspects every statement in the file and then runs \code{check\_unused\_variables()}.
+\end{itemize}
+\textbf{Terminal Evidence:} Reports all errors from line 6 through line 74 in a single run, ending with: \code{Semantic summary: 24 error(s), 5 warning(s)} and \code{Execution skipped due to semantic error(s).} \\ \hline
+
+% --- 10 ---
+\textbf{10. Error Messages} & \ready &
+\textbf{Code:} \code{sem\_err()} (line 365), \code{sem\_warn()} (line 376), and \code{runtime\_err()} (line 387) in \code{lalgo\_semantic.c}.
+\begin{itemize}
+  \item \textbf{Uniform Diagnostic Format:}\newline
+  \code{Semantic error on line L, column C: <Category> -- <clear reason>}\newline
+  \code{Semantic warning on line L, column C: <clear reason>}
+  \item Every diagnostic states the exact \textbf{line}, \textbf{column}, \textbf{error category} (matching Ma'am's rubric terms), \textbf{identifier}, and \textbf{expected vs.\ actual type}.
+\end{itemize} \\ \hline
+
+% --- 11 ---
+\textbf{11. Changes in Symbol Table Value}\newline (+ Interpreter) & \ready &
+\textbf{Commands to Run (Blue Box):}
+\cmdbox{.\textbackslash build\textbackslash lalgo.exe semantic\_analyzer\textbackslash test\_semantic\_valid.lal\\.\textbackslash build\textbackslash lalgo\_semantic.exe "Symbol Table.txt" -v}
+\textbf{Mechanism \& Code:}
+\begin{itemize}
+  \item \code{sym\_record\_update()} (line 1673) logs every runtime mutation: \code{[symtab line L] var: old\_val -> new\_val}.
+  \item \code{print\_and\_write\_semantic\_symtab()} (line 1884) prints the final table and saves \code{Semantic Symbol Table.txt}.
+\end{itemize}
+\textbf{Terminal Evidence (open \code{Semantic Symbol Table.txt} in VS Code):}
+\begin{itemize}
+  \item \code{low}: Initial \code{0} $\rightarrow$ Final \code{3} (\code{2} updates); \code{mid}: Initial \code{2} $\rightarrow$ Final \code{3} (\code{2} updates)
+  \item \code{found}: Initial \code{FALSE} $\rightarrow$ Final \code{TRUE} (\code{2} updates)
+  \item \code{totalTicks}: Initial \code{0} $\rightarrow$ Final \code{6} (\code{7} updates)
+  \item \code{outer}: Initial \code{0} $\rightarrow$ Final \code{2} (\code{3} updates); \code{inner}: Initial \code{0} $\rightarrow$ Final \code{3} (\code{9} updates)
+\end{itemize} \\
+\end{longtable}
+
+\newpage
+
+% ============================================================================
+% SECTION 4: COMPLETE 1-TO-1 SEMANTIC RULES TABLE (R01-R45 -> S01-S45)
+% ============================================================================
+\section{4. Complete 1-to-1 Semantic Rules Table (R01--R45 \texorpdfstring{$\rightarrow$}{to} S01--S45)}
+
+{\footnotesize
+\arrayrulecolor{gridgray}
+\renewcommand{\arraystretch}{1.16}
+\begin{longtable}{|L{11mm}|L{29mm}|L{11mm}|L{112mm}|}
+\hline
+\rowcolor{navy}
+\textbf{\color{white}Syntax} & \textbf{\color{white}Nonterminal} & \textbf{\color{white}Sem.} & \textbf{\color{white}Semantic Rule \& Enforced Checks (Strongly Typed)} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{navy}
+\textbf{\color{white}Syntax} & \textbf{\color{white}Nonterminal} & \textbf{\color{white}Sem.} & \textbf{\color{white}Semantic Rule \& Enforced Checks (Strongly Typed)} \\
+\hline
+\endhead
+\hline
+\endfoot
+\code{R01} & \code{Program} & \code{S01} & Init empty \code{SymTab}; check all statements with recovery; warn on any symbol with \code{used == FALSE}. \\ \hline
+\code{R02} & \code{Statement} & \code{S02} & Dispatch to matched statement semantic rule (\code{S04}, \code{S05}, \code{S09}, \code{S13}, \code{S18}, \code{S24}). \\ \hline
+\code{R03} & \code{Block} & \code{S03} & Check enclosed statements in order within the program symbol table. \\ \hline
+\code{R04} & \code{InputStmt} & \code{S04} & Require \code{IDENT} declared and scalar (not \code{ARRAY}); mark initialized \& used; strictly validate runtime input type and update \code{SymTab}. \\ \hline
+\code{R05} & \code{OutputStmt} & \code{S05} & Dispatch to \code{S06}, \code{S07}, or \code{S08}. \\ \hline
+\code{R06} & \code{OutputText} & \code{S06} & \code{STR\_LIT} has type \code{STRING}; print string at runtime. \\ \hline
+\code{R07} & \code{OutputValue} & \code{S07} & Check \code{Reference} (\code{S39}: declared, initialized, valid index); mark used; print value. \\ \hline
+\code{R08} & \code{OutputMixed} & \code{S08} & Combine \code{S06} (\code{STR\_LIT}) and \code{S07} (\code{Reference}); print text + value. \\ \hline
+\code{R09} & \code{Assignment} & \code{S09} & Dispatch to \code{S10}, \code{S11}, or \code{S12}. \\ \hline
+\code{R10} & \code{AssignVariable} & \code{S10} & Require LHS \& RHS declared; require \code{type(LHS) == type(RHS)} strictly; mark LHS initialized \& used; update \code{SymTab}. \\ \hline
+\code{R11} & \code{AssignConstant} & \code{S11} & Require LHS declared; require \code{type(LHS) == type(Literal)} strictly (e.g.\ \code{INTEGER} $\leftarrow$ \code{DECIMAL} rejected); update \code{SymTab}. \\ \hline
+\code{R12} & \code{AssignExpression} & \code{S12} & Check RHS (\code{S29}) and LHS (\code{S39}); require \code{type(LHS) == type(Expression)} strictly; update \code{SymTab}. \\ \hline
+\code{R13} & \code{Declaration} & \code{S13} & Dispatch to \code{S14}, \code{S15}, or \code{S16}. \\ \hline
+\code{R14} & \code{DeclareOne} & \code{S14} & Resolve \code{Type} (\code{S17}); reject if \code{IDENT} already in \code{SymTab} (Multiple Declaration); insert uninitialized, unused symbol. \\ \hline
+\code{R15} & \code{DeclareList} & \code{S15} & Resolve \code{Type} (\code{S17}); for each \code{IDENT}, reject redeclaration and insert uninitialized, unused symbol. \\ \hline
+\code{R16} & \code{DeclareInit} & \code{S16} & Check initializer (\code{S29}); reject redeclaration; require \code{type(Expr) == Type} strictly; insert initialized symbol \& record initial value. \\ \hline
+\code{R17} & \code{Type} & \code{S17} & Map keyword to strict type tag: \code{INTEGER}, \code{DECIMAL}, \code{CHARACTER}, \code{BOOLEAN}, \code{ARRAY}, or \code{STRING}. \\ \hline
+\code{R18} & \code{Conditional} & \code{S18} & Dispatch to \code{S20}, \code{S21}, \code{S22}, or \code{S42}. \\ \hline
+\code{R19} & \code{IfHead} & \code{S19} & Check condition (\code{S29}); require \code{type(Expr) == BOOLEAN}; check body \code{Block} (\code{S03}). \\ \hline
+\code{R20} & \code{IfOnly} & \code{S20} & Apply \code{S19} to single \code{IF} branch. \\ \hline
+\code{R21} & \code{IfElse} & \code{S21} & Apply \code{S19} to \code{IF} branch and \code{S03} to \code{ELSE} block. \\ \hline
+\code{R22} & \code{IfChain} & \code{S22} & Apply \code{S19} to \code{IF}, \code{S23} to each \code{ELSE IF}, and \code{S03} to final \code{ELSE}. \\ \hline
+\code{R23} & \code{ElseIf} & \code{S23} & Apply \code{S19} to nested \code{IF} head. \\ \hline
+\code{R24} & \code{Loop} & \code{S24} & Dispatch to \code{S26} or \code{S27}. \\ \hline
+\code{R25} & \code{WhileHead} & \code{S25} & Check condition (\code{S29}); require \code{type(Expr) == BOOLEAN}. \\ \hline
+\code{R26} & \code{PlainWhile} & \code{S26} & Apply \code{S25} to header and \code{S03} to loop-free body; repeat at runtime while \code{TRUE}. \\ \hline
+\code{R27} & \code{NestedWhile} & \code{S27} & Apply \code{S25} to header and \code{S28} to nested body; execute nested loops updating \code{SymTab}. \\ \hline
+\code{R28} & \code{LoopBlock} & \code{S28} & Apply \code{S03} to block containing inner \code{WHILE} statement(s). \\ \hline
+\code{R29} & \code{Expression} & \code{S29} & Check \code{Conjunction} (\code{S30}); \code{OR} requires \code{BOOLEAN} operands $\rightarrow$ \code{BOOLEAN}. \\ \hline
+\code{R30} & \code{Conjunction} & \code{S30} & Check \code{Negation} (\code{S31}); \code{AND} requires \code{BOOLEAN} operands $\rightarrow$ \code{BOOLEAN}. \\ \hline
+\code{R31} & \code{Negation} & \code{S31} & \code{NOT} requires \code{BOOLEAN} operand $\rightarrow$ \code{BOOLEAN}; else delegate to \code{S32}. \\ \hline
+\code{R32} & \code{Equality} & \code{S32} & \code{==} / \code{!=} require \code{type(left) == type(right)} strictly $\rightarrow$ \code{BOOLEAN}. \\ \hline
+\code{R33} & \code{Comparison} & \code{S33} & \code{<}, \code{<=}, \code{>}, \code{>=} require matching numeric types (\code{INTEGER} or \code{DECIMAL}) $\rightarrow$ \code{BOOLEAN}. \\ \hline
+\code{R34} & \code{Sum} & \code{S34} & \code{+} / \code{-} require matching numeric types $\rightarrow$ same numeric type. \\ \hline
+\code{R35} & \code{Product} & \code{S35} & \code{*} matching numeric; \code{/} matching numeric + nonzero divisor $\rightarrow$ \code{DECIMAL}; \code{DIV}/\code{\%} require \code{INTEGER} + nonzero divisor $\rightarrow$ \code{INTEGER}. \\ \hline
+\code{R36} & \code{Unary} & \code{S36} & Unary \code{-} requires \code{INTEGER} or \code{DECIMAL} $\rightarrow$ same type; else delegate to \code{S37}. \\ \hline
+\code{R37} & \code{Power} & \code{S37} & \code{\textasciicircum} requires matching numeric operands $\rightarrow$ same numeric type. \\ \hline
+\code{R38} & \code{Primary} & \code{S38} & Delegate to \code{S40} (\code{Literal}), \code{S39} (\code{Reference}), \code{S29} (grouped \code{Expr}), or \code{S41} (\code{ArrayLiteral}). \\ \hline
+\code{R39} & \code{Reference} & \code{S39} & Require \code{IDENT} declared; on read mark used \& require initialized; if indexed, require \code{ARRAY} target, \code{INTEGER} index, and runtime bounds check. \\ \hline
+\code{R40} & \code{Literal} & \code{S40} & Assign literal type: \code{INTEGER}, \code{DECIMAL}, \code{CHARACTER}, \code{STRING}, or \code{BOOLEAN}. \\ \hline
+\code{R41} & \code{ArrayLiteral} & \code{S41} & Check all elements (\code{S29}); require uniform element type $\rightarrow$ \code{ARRAY<elem\_type>}. \\ \hline
+\code{R42} & \code{SwitchStmt} & \code{S42} & Check selector (\code{S39}); reject \code{DECIMAL}/\code{ARRAY} selector; check all \code{CASE}s (\code{S43}) \& \code{DEFAULT} (\code{S44}). \\ \hline
+\code{R43} & \code{SwitchCase} & \code{S43} & Check \code{CaseLabel} (\code{S45}); require \code{type(label) == type(selector)} and uniqueness (no duplicate \code{CASE}); check arm statements (\code{S03}). \\ \hline
+\code{R44} & \code{SwitchDefault} & \code{S44} & Check all statements in \code{DEFAULT} arm (\code{S03}). \\ \hline
+\code{R45} & \code{CaseLabel} & \code{S45} & Assign exact constant type (\code{INTEGER}, \code{CHARACTER}, \code{STRING}, or \code{BOOLEAN}). \\
+\end{longtable}
+}
+
+\end{document}

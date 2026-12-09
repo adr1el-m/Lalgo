@@ -1,0 +1,75 @@
+// LAlgo Semantic Analyzer Error & Warning Demo
+// Intentionally triggers every rubric error + Prof's transcript examples
+// to demonstrate strongly-typed checking, warnings, and full error recovery.
+
+// 1. Strongly Typed: Data Type Mismatch (Prof's exact example: INTEGER <- DECIMAL)
+INTEGER count = 3.14;
+INTEGER badInit = notDeclared + 1;
+INTEGER x = 5;
+x = 2.5;
+SET x = "hello";
+DECIMAL avg = 10;
+INTEGER mixed = 1 + 2.5;
+
+// 2. Multiple / Double Declaration (Prof's exact example: redeclare as another type)
+INTEGER dup = 1;
+DECIMAL dup;
+OUTPUT dup;
+
+// 3. Variable Not Declared (Input, Output, Assignment, IF, WHILE)
+INPUT ghost;
+OUTPUT missing;
+unknown = 10;
+IF (undeclaredFlag) {
+    OUTPUT "never";
+}
+WHILE (noVar < 5) {
+    OUTPUT "never";
+}
+
+// 4. Warning: Variable Declared But Not Used (Prof's exact example)
+INTEGER unusedVar = 99;
+
+// 5. Additional Semantic Errors (Research / Bonus)
+// 5a. Use of uninitialized variable
+INTEGER uninit;
+OUTPUT uninit;
+
+// 5b. Non-BOOLEAN condition in IF and WHILE
+IF (x) {
+    OUTPUT "bad if";
+}
+WHILE (10) {
+    OUTPUT "bad while";
+}
+
+// 5c. Division / Modulo by zero
+INTEGER divZero = 10 DIV 0;
+DECIMAL realZero = 5.0 / 0.0;
+OUTPUT divZero;
+OUTPUT realZero;
+
+// 5d. Duplicate CASE label & CASE type mismatch in SWITCH
+SWITCH (x) {
+    CASE 1:
+        OUTPUT "one";
+        BREAK;
+    CASE 1:
+        OUTPUT "duplicate one";
+        BREAK;
+    CASE "wrong":
+        OUTPUT "type mismatch";
+        BREAK;
+    DEFAULT:
+        OUTPUT "default";
+        BREAK;
+}
+
+// 5e. Invalid array indexing (non-ARRAY target, non-INTEGER index, INPUT/OUTPUT type mismatch)
+ARRAY nums = [1, 2, 3];
+INPUT nums;
+OUTPUT nums[1.5];
+INTEGER badTarget = x[0];
+INTEGER badIndex = nums[1.5];
+OUTPUT badTarget;
+OUTPUT badIndex;

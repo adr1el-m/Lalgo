@@ -1,0 +1,9 @@
+// Interactive INPUT Demo (Strictly Typed Runtime Check + Symbol Table Value Update)
+// Try entering:
+//   Valid   : 25       -> prints "Next year you will be 26" and updates Symbol Table
+//   Invalid : 3.14     -> Runtime error: Data Type Mismatch (strongly typed INTEGER)
+
+INTEGER age;
+INPUT age;
+INTEGER nextAge = age + 1;
+OUTPUT "Next year you will be ", nextAge;
