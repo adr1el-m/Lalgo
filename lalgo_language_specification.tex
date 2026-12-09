@@ -142,7 +142,7 @@
   \vspace{5mm}
   {\large A Domain-Specific Language for Data Structures and Algorithms\par}
   \vspace{3mm}
-  {\large\itshape Lexical Specification and EBNF Syntax Proposal\par}
+  {\large\itshape Lexical, Syntax, and Semantic Specification with Interpreter\par}
   \vspace{6mm}
   {\large\bfseries Submitted by: Group 4\par}
   \vspace{3mm}
@@ -163,7 +163,7 @@
   \vspace{2mm}
   {\large Principles of Programming Languages (COSC 303)\par}
   \vspace{3mm}
-  {\large 12 November 2026\par}
+  {\large 10 December 2026\par}
 \end{center}
 \end{titlepage}
 
@@ -183,7 +183,7 @@
 
 \subsection{Overview}
 
-LAlgo is a proposed imperative domain-specific language (DSL) for expressing data structures and algorithms in readable pseudocode. The unified C lexer implements lexical recognition. Chapter~2 documents its token rules, and Chapter~3 defines the EBNF and describes the top-down syntax checker and planned recovery.
+LAlgo is a strongly-typed imperative domain-specific language (DSL) for expressing data structures and algorithms in readable pseudocode. The unified C99 lexer implements lexical recognition (Chapter~2), the recursive-descent parser implements the 45-rule EBNF grammar with panic-mode recovery (Chapter~3), and the semantic analyzer and tree-walking interpreter enforce 45 1-to-1 semantic rules with live symbol-table value updates (Chapter~4).
 
 The proposed language includes declarations, input and output, assignment, selection with \kw{IF} and \kw{SWITCH}, and iteration. It uses one loop kind, \kw{WHILE}, in single and nested forms. A binary-search program illustrates how these constructs work together.
 
@@ -203,6 +203,7 @@ Pseudocode conventions vary across textbooks. A reader may have to infer where a
   \item Define the grammar for declarations, input and output, assignments, selection, and a single loop kind with nesting.
   \item Provide one example per named grammar rule and show its leftmost and rightmost expansion order.
   \item Specify a top-down parser design with a sequential terminal handoff and recovery after syntax errors.
+  \item Enforce strongly-typed 1-to-1 semantic rules (\codeinline{S01}--\codeinline{S45}), semantic error recovery, unused-variable warnings, and live symbol-table value updates through a tree-walking interpreter.
 \end{enumerate}
 
 \section{Lexical Elements}
