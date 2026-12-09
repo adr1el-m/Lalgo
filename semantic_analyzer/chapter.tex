@@ -1,0 +1,132 @@
+\clearpage
+\section{Semantic Analysis and Interpretation}
+\label{sec:semantic-analysis}
+
+This chapter specifies LAlgo's \textbf{strongly-typed semantic analyzer and tree-walking interpreter}, implemented in \codeinline{semantic\_analyzer/lalgo\_semantic.c} (built with \codeinline{make semantic} as \codeinline{build/lalgo\_semantic}). It validates every statement and expression against a 1-to-1 set of 45 semantic rules (\codeinline{S01}--\codeinline{S45}) corresponding directly to the EBNF productions \codeinline{R01}--\codeinline{R45} in Chapter~3, reports semantic errors and warnings with full recovery, executes valid programs, and tracks live symbol-table value updates in \codeinline{Semantic Symbol Table.txt}.
+
+\subsection{Architecture and Pipeline}
+
+\begin{enumerate}
+  \item \textbf{Token handoff.} \codeinline{load\_symbol\_table()} reads \codeinline{Symbol Table.txt} produced by the unified DFA lexer (\codeinline{build/lalgo}), skips comment tokens, and appends \token{EOF}.
+  \item \textbf{Pass 1 (AST construction).} Recursive descent parses all 45 EBNF rules into typed statement (\codeinline{Stmt}) and expression (\codeinline{Expr}) nodes. If syntax errors exist, semantic analysis is skipped.
+  \item \textbf{Pass 2 (Strongly-typed semantic analysis).} \codeinline{analyze\_stmtlist()} and \codeinline{analyze\_expr()} enforce \codeinline{S01}--\codeinline{S45} across the entire program using a shared semantic symbol table (\codeinline{SYMS}). With \codeinline{-v}, each checked semantic rule is printed per source line. After checking all statements, \codeinline{check\_unused\_variables()} emits warnings for declared-but-unused identifiers.
+  \item \textbf{Pass 3 (Interpreter and symbol-table updates).} When zero syntax and zero semantic errors are found, \codeinline{exec\_stmtlist()} executes the AST, enforces strict runtime type checking on \kw{INPUT} and array bounds, logs each value mutation via \codeinline{sym\_record\_update()}, and writes \codeinline{Semantic Symbol Table.txt}.
+\end{enumerate}
+
+\subsection{Strongly-Typed Type System}
+
+LAlgo is \textbf{strongly typed}: no implicit widening or narrowing conversions occur between any of the six types (\kw{INTEGER}, \kw{DECIMAL}, \kw{CHARACTER}, \kw{BOOLEAN}, \kw{STRING}, \kw{ARRAY}). Assigning or initializing an \kw{INTEGER} variable with a \kw{DECIMAL} value (or vice versa) is rejected with a \codeinline{Data Type Mismatch} error.
+
+\begin{tabularx}{\linewidth}{@{}L{34mm}L{50mm}Y@{}}
+\toprule
+\textbf{Operator / Construct} & \textbf{Required Operand Type(s)} & \textbf{Result Type \& Strict Rule} \\
+\midrule
+\codeinline{+}, \codeinline{-}, \codeinline{*}, \codeinline{\textasciicircum} & Matching numeric (\kw{INTEGER}/\kw{INTEGER} or \kw{DECIMAL}/\kw{DECIMAL}) & Preserves operand type; mixing \kw{INTEGER} and \kw{DECIMAL} is a \codeinline{Data Type Mismatch}. \\
+\codeinline{/} (real division) & Matching numeric, non-zero divisor & Always yields \kw{DECIMAL} (Section~2.4); constant or runtime zero raises \codeinline{Division by Zero}. \\
+\kw{DIV}, \codeinline{\%} & \kw{INTEGER} and \kw{INTEGER}, non-zero divisor & Yields \kw{INTEGER}; non-integer operands raise \codeinline{Data Type Mismatch}. \\
+Unary \codeinline{-} & \kw{INTEGER} or \kw{DECIMAL} & Preserves numeric type. \\
+\codeinline{<}, \codeinline{<=}, \codeinline{>}, \codeinline{>=} & Matching numeric types & Yields strictly typed \kw{BOOLEAN}. \\
+\codeinline{==}, \codeinline{!=} & Any matching types (\codeinline{type(L) == type(R)}) & Yields strictly typed \kw{BOOLEAN}. \\
+\kw{AND}, \kw{OR}, \kw{NOT} & \kw{BOOLEAN} operand(s) only & Yields \kw{BOOLEAN}. \\
+\codeinline{ArrayLiteral} & Uniform element type & \kw{ARRAY} recording \codeinline{elem\_type}; heterogeneous elements raise \codeinline{Data Type Mismatch}. \\
+\codeinline{arr[idx]} & \codeinline{arr} is \kw{ARRAY}; \codeinline{idx} is \kw{INTEGER} & Yields \codeinline{elem\_type}; runtime bounds check enforces $0 \le \mathrm{idx} < \mathrm{len}$. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{One-to-One Semantic Rules (S01--S45)}
+\label{sec:semantic-rules-table}
+
+Every syntactic production \codeinline{R01}--\codeinline{R45} in Chapter~3 maps to a dedicated semantic rule \codeinline{S01}--\codeinline{S45}:
+
+{\small
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}L{11mm}L{29mm}L{11mm}L{99mm}@{}}
+\toprule
+\textbf{Syntax} & \textbf{Nonterminal} & \textbf{Sem.} & \textbf{Semantic Rule \& Enforced Checks} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Syntax} & \textbf{Nonterminal} & \textbf{Sem.} & \textbf{Semantic Rule \& Enforced Checks} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\codeinline{R01} & \codeinline{Program} & \codeinline{S01} & Initialize empty \codeinline{SymTab}; analyze all statements with recovery; warn for every declared symbol with \codeinline{used == FALSE}. \\
+\codeinline{R02} & \codeinline{Statement} & \codeinline{S02} & Dispatch to the matched statement rule (\codeinline{S04}, \codeinline{S05}, \codeinline{S09}, \codeinline{S13}, \codeinline{S18}, \codeinline{S24}). \\
+\codeinline{R03} & \codeinline{Block} & \codeinline{S03} & Analyze enclosed statements in source order within the shared symbol table. \\
+\codeinline{R04} & \codeinline{InputStmt} & \codeinline{S04} & Require \codeinline{IDENT} declared and scalar (not \kw{ARRAY}); mark initialized and used; validate runtime input strictly matches declared type and update \codeinline{SymTab}. \\
+\codeinline{R05} & \codeinline{OutputStmt} & \codeinline{S05} & Dispatch to \codeinline{S06}, \codeinline{S07}, or \codeinline{S08}. \\
+\codeinline{R06} & \codeinline{OutputText} & \codeinline{S06} & \codeinline{STR\_LIT} has type \kw{STRING}; print string at runtime. \\
+\codeinline{R07} & \codeinline{OutputValue} & \codeinline{S07} & Check \codeinline{Reference} (\codeinline{S39}: declared, initialized, valid index); mark used; print value. \\
+\codeinline{R08} & \codeinline{OutputMixed} & \codeinline{S08} & Combine \codeinline{S06} (\codeinline{STR\_LIT}) and \codeinline{S07} (\codeinline{Reference}); print text followed by value. \\
+\codeinline{R09} & \codeinline{Assignment} & \codeinline{S09} & Dispatch to \codeinline{S10}, \codeinline{S11}, or \codeinline{S12}. \\
+\codeinline{R10} & \codeinline{AssignVariable} & \codeinline{S10} & Require LHS and RHS declared; require \codeinline{type(LHS) == type(RHS)} strictly; mark LHS initialized and used; update \codeinline{SymTab}. \\
+\codeinline{R11} & \codeinline{AssignConstant} & \codeinline{S11} & Require LHS declared; require \codeinline{type(LHS) == type(Literal)} strictly (e.g.\ \kw{INTEGER} $\leftarrow$ \kw{DECIMAL} rejected); update \codeinline{SymTab}. \\
+\codeinline{R12} & \codeinline{AssignExpression} & \codeinline{S12} & Check RHS (\codeinline{S29}) and LHS (\codeinline{S39}); require \codeinline{type(LHS) == type(Expression)} strictly; update \codeinline{SymTab}. \\
+\codeinline{R13} & \codeinline{Declaration} & \codeinline{S13} & Dispatch to \codeinline{S14}, \codeinline{S15}, or \codeinline{S16}. \\
+\codeinline{R14} & \codeinline{DeclareOne} & \codeinline{S14} & Resolve \codeinline{Type} (\codeinline{S17}); reject if \codeinline{IDENT} already exists (\codeinline{Multiple Declaration}); insert uninitialized, unused symbol. \\
+\codeinline{R15} & \codeinline{DeclareList} & \codeinline{S15} & Resolve \codeinline{Type} (\codeinline{S17}); for each \codeinline{IDENT}, reject redeclaration and insert uninitialized, unused symbol. \\
+\codeinline{R16} & \codeinline{DeclareInit} & \codeinline{S16} & Check initializer (\codeinline{S29}); reject redeclaration; require \codeinline{type(Expr) == Type} strictly; insert initialized symbol and record initial value. \\
+\codeinline{R17} & \codeinline{Type} & \codeinline{S17} & Map type keyword to \kw{INTEGER}, \kw{DECIMAL}, \kw{CHARACTER}, \kw{BOOLEAN}, \kw{ARRAY}, or \kw{STRING}. \\
+\codeinline{R18} & \codeinline{Conditional} & \codeinline{S18} & Dispatch to \codeinline{S20}, \codeinline{S21}, \codeinline{S22}, or \codeinline{S42}. \\
+\codeinline{R19} & \codeinline{IfHead} & \codeinline{S19} & Check condition (\codeinline{S29}); require \codeinline{type(Expr) == BOOLEAN}; check body \codeinline{Block} (\codeinline{S03}). \\
+\codeinline{R20} & \codeinline{IfOnly} & \codeinline{S20} & Apply \codeinline{S19} to single \kw{IF} branch. \\
+\codeinline{R21} & \codeinline{IfElse} & \codeinline{S21} & Apply \codeinline{S19} to \kw{IF} branch and \codeinline{S03} to \kw{ELSE} block. \\
+\codeinline{R22} & \codeinline{IfChain} & \codeinline{S22} & Apply \codeinline{S19} to \kw{IF}, \codeinline{S23} to each \kw{ELSE IF}, and \codeinline{S03} to final \kw{ELSE}. \\
+\codeinline{R23} & \codeinline{ElseIf} & \codeinline{S23} & Apply \codeinline{S19} to nested \kw{IF} head. \\
+\codeinline{R24} & \codeinline{Loop} & \codeinline{S24} & Dispatch to \codeinline{S26} or \codeinline{S27}. \\
+\codeinline{R25} & \codeinline{WhileHead} & \codeinline{S25} & Check condition (\codeinline{S29}); require \codeinline{type(Expr) == BOOLEAN}. \\
+\codeinline{R26} & \codeinline{PlainWhile} & \codeinline{S26} & Apply \codeinline{S25} to header and \codeinline{S03} to loop-free body; repeat while \kw{TRUE}. \\
+\codeinline{R27} & \codeinline{NestedWhile} & \codeinline{S27} & Apply \codeinline{S25} to header and \codeinline{S28} to nested body; execute nested loops updating \codeinline{SymTab}. \\
+\codeinline{R28} & \codeinline{LoopBlock} & \codeinline{S28} & Apply \codeinline{S03} to block containing inner \kw{WHILE} statement(s). \\
+\codeinline{R29} & \codeinline{Expression} & \codeinline{S29} & Check \codeinline{Conjunction} (\codeinline{S30}); \kw{OR} requires \kw{BOOLEAN} operands $\rightarrow$ \kw{BOOLEAN}. \\
+\codeinline{R30} & \codeinline{Conjunction} & \codeinline{S30} & Check \codeinline{Negation} (\codeinline{S31}); \kw{AND} requires \kw{BOOLEAN} operands $\rightarrow$ \kw{BOOLEAN}. \\
+\codeinline{R31} & \codeinline{Negation} & \codeinline{S31} & \kw{NOT} requires \kw{BOOLEAN} operand $\rightarrow$ \kw{BOOLEAN}; otherwise delegate to \codeinline{S32}. \\
+\codeinline{R32} & \codeinline{Equality} & \codeinline{S32} & \codeinline{==} and \codeinline{!=} require \codeinline{type(left) == type(right)} strictly $\rightarrow$ \kw{BOOLEAN}. \\
+\codeinline{R33} & \codeinline{Comparison} & \codeinline{S33} & \codeinline{<}, \codeinline{<=}, \codeinline{>}, \codeinline{>=} require matching numeric types $\rightarrow$ \kw{BOOLEAN}. \\
+\codeinline{R34} & \codeinline{Sum} & \codeinline{S34} & \codeinline{+} and \codeinline{-} require matching numeric types $\rightarrow$ same numeric type. \\
+\codeinline{R35} & \codeinline{Product} & \codeinline{S35} & \codeinline{*} matching numeric; \codeinline{/} matching numeric + non-zero divisor $\rightarrow$ \kw{DECIMAL}; \kw{DIV} and \codeinline{\%} require \kw{INTEGER} + non-zero divisor $\rightarrow$ \kw{INTEGER}. \\
+\codeinline{R36} & \codeinline{Unary} & \codeinline{S36} & Unary \codeinline{-} requires \kw{INTEGER} or \kw{DECIMAL} $\rightarrow$ same type; otherwise delegate to \codeinline{S37}. \\
+\codeinline{R37} & \codeinline{Power} & \codeinline{S37} & \codeinline{\textasciicircum} requires matching numeric operands $\rightarrow$ same numeric type. \\
+\codeinline{R38} & \codeinline{Primary} & \codeinline{S38} & Delegate to \codeinline{S40} (\codeinline{Literal}), \codeinline{S39} (\codeinline{Reference}), \codeinline{S29} (grouped \codeinline{Expr}), or \codeinline{S41} (\codeinline{ArrayLiteral}). \\
+\codeinline{R39} & \codeinline{Reference} & \codeinline{S39} & Require \codeinline{IDENT} declared; on read mark used and require initialized; if indexed, require \kw{ARRAY} target, \kw{INTEGER} index, and runtime bounds check. \\
+\codeinline{R40} & \codeinline{Literal} & \codeinline{S40} & Assign literal type: \kw{INTEGER}, \kw{DECIMAL}, \kw{CHARACTER}, \kw{STRING}, or \kw{BOOLEAN}. \\
+\codeinline{R41} & \codeinline{ArrayLiteral} & \codeinline{S41} & Check all elements (\codeinline{S29}); require uniform element type $\rightarrow$ \codeinline{ARRAY<elem\_type>}. \\
+\codeinline{R42} & \codeinline{SwitchStmt} & \codeinline{S42} & Check selector (\codeinline{S39}); reject \kw{DECIMAL} or \kw{ARRAY} selector; check all \kw{CASE} arms (\codeinline{S43}) and \kw{DEFAULT} (\codeinline{S44}). \\
+\codeinline{R43} & \codeinline{SwitchCase} & \codeinline{S43} & Check \codeinline{CaseLabel} (\codeinline{S45}); require \codeinline{type(label) == type(selector)} and label uniqueness; check arm statements (\codeinline{S03}). \\
+\codeinline{R44} & \codeinline{SwitchDefault} & \codeinline{S44} & Analyze all statements in the \kw{DEFAULT} arm (\codeinline{S03}). \\
+\codeinline{R45} & \codeinline{CaseLabel} & \codeinline{S45} & Assign exact constant type (\kw{INTEGER}, \kw{CHARACTER}, \kw{STRING}, or \kw{BOOLEAN}). \\
+\end{longtable}
+}
+
+\subsection{Semantic Errors, Warnings, and Error Recovery}
+
+Diagnostics follow a uniform line-and-column format emitted by \codeinline{sem\_err()} and \codeinline{sem\_warn()}:
+\begin{quote}\small\ttfamily
+Semantic error on line L, column C: <Category> -- <reason>\\
+Semantic warning on line L, column C: <reason>
+\end{quote}
+
+\begin{itemize}
+  \item \textbf{Core semantic errors (all statement families).} \emph{Data Type Mismatch} and \emph{Variable Not Declared} are checked across \kw{INPUT}, \kw{OUTPUT}, assignments, \kw{IF}/\kw{SWITCH} conditionals, \kw{WHILE} loops, and declarations. \emph{Multiple Declaration} (double declaration, same or different type) and the warning \emph{Variable declared but not used} are checked on declarations.
+  \item \textbf{Additional semantic errors.} LAlgo also detects \emph{Uninitialized Variable} reads, constant and runtime \emph{Division by Zero}, \emph{Duplicate CASE Label}, \emph{Invalid SWITCH Selector}, \emph{Invalid Array Indexing}, and runtime \emph{Array Index Out of Bounds}.
+  \item \textbf{Error recovery.} \codeinline{analyze\_expr()} returns a \codeinline{TY\_ERR} sentinel when an expression fails so one error does not cause cascading false-positive messages. \codeinline{analyze\_stmtlist()} continues checking every remaining statement in the file and runs the unused-variable pass before skipping execution if any semantic error occurred.
+\end{itemize}
+
+\subsection{Interpreter Execution and Symbol Table Value Changes}
+
+When a program passes both syntax and semantic analysis, \codeinline{build/lalgo\_semantic} executes it directly and records every variable mutation in \codeinline{Semantic Symbol Table.txt}. Loops are protected by a 100{,}000-iteration infinite-loop guard, and \kw{INPUT} validates user entries strictly against the target variable's declared type at runtime. On \codeinline{semantic\_analyzer/test\_semantic\_valid.lal} (binary search, \kw{DECIMAL} division \codeinline{7 / 2}, nested \kw{WHILE}, and \kw{SWITCH}), the semantic symbol table captures the full initial-to-final value transitions:
+
+\begin{tabularx}{\linewidth}{@{}L{24mm}L{21mm}L{34mm}L{34mm}Y@{}}
+\toprule
+\textbf{Identifier} & \textbf{Type} & \textbf{Initial Value} & \textbf{Final Value} & \textbf{Updates} \\
+\midrule
+\codeinline{numbers} & \kw{ARRAY} & \codeinline{[2, 4, 6, 8, 10]} & \codeinline{[2, 4, 6, 8, 10]} & 1 \\
+\codeinline{low} & \kw{INTEGER} & \codeinline{0} & \codeinline{3} & 2 \\
+\codeinline{mid} & \kw{INTEGER} & \codeinline{2} & \codeinline{3} & 2 \\
+\codeinline{found} & \kw{BOOLEAN} & \codeinline{FALSE} & \codeinline{TRUE} & 2 \\
+\codeinline{ratio} & \kw{DECIMAL} & \codeinline{3.5} & \codeinline{3.5} & 1 \\
+\codeinline{outer} / \codeinline{inner} & \kw{INTEGER} & \codeinline{0} / \codeinline{0} & \codeinline{2} / \codeinline{3} & 3 / 9 \\
+\codeinline{totalTicks} & \kw{INTEGER} & \codeinline{0} & \codeinline{6} & 7 \\
+\bottomrule
+\end{tabularx}
